@@ -4320,7 +4320,10 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     };
     try {
       var n = msNativePlugin();
-      if (n) msSafe(n.setMetadata(md));
+      // Android: the plugin downloads the artwork picture itself and crashes the whole
+      // app when the phone is offline (UnknownHostException in urlToBitmap), so no
+      // artwork is sent there. Browsers and iPhone handle a failed picture safely.
+      if (n) { md.artwork = []; msSafe(n.setMetadata(md)); }
       else if (msWeb && window.MediaMetadata) msWeb.metadata = new window.MediaMetadata(md);
     } catch(e){}
   }
