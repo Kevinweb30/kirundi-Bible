@@ -1112,6 +1112,16 @@ main{
 }
 .sheet-actions-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
 
+/* contact form */
+.cf{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px}
+.cf label{font-size:.84rem;color:var(--ink-dim);display:block;margin-bottom:3px}
+.cf input,.cf textarea{width:100%;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;font-family:var(--font-ui);font-size:16px;line-height:1.5}
+.cf textarea{min-height:120px;resize:vertical}
+.cf .cf-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.cf-status{font-size:.88rem;min-height:1.2em}
+.cf-status.err{color:var(--danger)}
+.cf-note{font-size:.78rem;color:var(--ink-dim);margin:2px 0 0}
+
 /* downloads */
 .dl-row{display:flex;align-items:center;gap:10px;padding:14px 2px;border-bottom:1px solid var(--rule);min-height:44px}
 .dl-row:last-child{border-bottom:none}
@@ -1969,6 +1979,17 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     'support.p1':    { rn: 'Nimba ufise ikibazo, iciyumviro, canke ikintu kitagenda neza muri iyi porogaramu, twandikire — turakwishura.', en: 'If you run into a problem, have feedback, or just want to say hello, send us a note — we read every message.', fr: 'Si vous rencontrez un problème, avez une suggestion ou souhaitez simplement nous dire bonjour, écrivez-nous — nous lisons chaque message.' },
     'support.p2':    { rn: 'If you run into a problem, have feedback, or just want to say hello, send a note — we read every message.', en: '', fr: '' },
     'support.email': { rn: 'Twandikire kuri imeyili', en: 'Email us', fr: 'Nous écrire' },
+    'cf.name':   { rn: 'Izina ryawe (si ngombwa)', en: 'Your name (optional)', fr: 'Votre nom (facultatif)' },
+    'cf.email':  { rn: 'Imeyili yawe (kugira tugusubize)', en: 'Your email (so we can reply)', fr: 'Votre e-mail (pour vous répondre)' },
+    'cf.msg':    { rn: 'Ubutumwa bwawe', en: 'Your message', fr: 'Votre message' },
+    'cf.send':   { rn: 'Rungika', en: 'Send message', fr: 'Envoyer' },
+    'cf.sending':{ rn: 'Biriko biraja…', en: 'Sending…', fr: 'Envoi…' },
+    'cf.sent':   { rn: 'Murakoze! Ubutumwa bwawe bwakiriwe. Tuzokwishura vuba.', en: 'Thank you! Your message was sent. We will reply soon.', fr: 'Merci ! Votre message a été envoyé. Nous vous répondrons bientôt.' },
+    'cf.errMsg': { rn: 'Andika ubutumwa bwawe imbere yo kurungika.', en: 'Please write your message first.', fr: 'Veuillez écrire votre message.' },
+    'cf.errMail':{ rn: 'Imeyili ntiyanditse neza. Rondera ukongere.', en: 'That email address does not look right.', fr: 'Cette adresse e-mail ne semble pas correcte.' },
+    'cf.errNet': { rn: 'Ntivyakunze. Raba ko ufise internet maze wongere ugerageze. Ivyo wanditse biracari ngaha.', en: 'Could not send. Please check your internet and try again. Your message is still here.', fr: 'Envoi impossible. Vérifiez votre connexion et réessayez. Votre message est conservé.' },
+    'cf.wait':   { rn: 'Tegereza gato imbere yo kurungika ubundi butumwa.', en: 'Please wait a moment before sending another message.', fr: 'Veuillez patienter un instant avant un autre message.' },
+    'cf.note':   { rn: 'Izina, imeyili n\'ubutumwa bwawe bizoja kuri support@uwimana.app gusa kugira tugusubize. Ntibisangizwa abandi.', en: 'Your name, email and message are sent only to support@uwimana.app so we can reply. They are not shared.', fr: 'Votre nom, votre e-mail et votre message sont envoyés uniquement à support@uwimana.app pour vous répondre. Ils ne sont pas partagés.' },
     'support.privacy': { rn: 'Iyi porogaramu ntibika amakuru yawe bwite. See our <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.',
                          en: 'This app does not store your personal information. See our <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> (English).',
                          fr: 'Cette application ne conserve pas vos informations personnelles. Voir notre <a href="privacy.html" target="_blank" rel="noopener">politique de confidentialité</a> (en anglais).' },
@@ -5081,8 +5102,18 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
         sheetHead('support.title', 'support.sub') +
         '<p>' + th('support.p1') + '</p>' +
         (rawText('support.p2') ? '<p>' + th('support.p2') + '</p>' : '') +
+        (SUPPORT_FORM_URL ?
+        '<form class="cf" id="cfForm" novalidate>' +
+          '<div><label for="cfName">' + th('cf.name') + '</label><input id="cfName" name="name" type="text" autocomplete="name" maxlength="80"></div>' +
+          '<div><label for="cfEmail">' + th('cf.email') + '</label><input id="cfEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120"></div>' +
+          '<div><label for="cfMsg">' + th('cf.msg') + '</label><textarea id="cfMsg" name="message" maxlength="3000"></textarea></div>' +
+          '<div class="cf-hp" aria-hidden="true"><label>Website</label><input id="cfWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>' +
+          '<div class="close-row" style="justify-content:flex-start"><button class="done" id="cfSend" type="submit">' + th('cf.send') + '</button></div>' +
+          '<p class="cf-status" id="cfStatus" role="status" aria-live="polite"></p>' +
+          '<p class="cf-note">' + th('cf.note') + '</p>' +
+        '</form>' : '') +
         '<div class="close-row" style="justify-content:flex-start">' +
-          '<a class="done" style="text-decoration:none;display:inline-block" href="mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent('Bibiliya Yera') + '">' + th('support.email') + '</a>' +
+          '<a class="' + (SUPPORT_FORM_URL ? 'secondary' : 'done') + '" style="text-decoration:none;display:inline-block" href="mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent('Bibiliya Yera') + '">' + th('support.email') + ' · ' + esc(SUPPORT_EMAIL) + '</a>' +
         '</div>' +
         '<p style="margin-top:18px;font-size:.78rem;color:var(--ink-dim)">' + thr('support.privacy') + '</p>';
     }
@@ -5214,11 +5245,44 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     return '';
   }
 
-  var SUPPORT_EMAIL = 'kuwimanakevin@gmail.com';
+  var SUPPORT_EMAIL = 'support@uwimana.app';
+  // Formspree form address (looks like https://formspree.io/f/abcdwxyz). While it is empty
+  // the contact form is hidden and only the e-mail button is shown.
+  var SUPPORT_FORM_URL = '';
+
+  function mountContactForm(){
+    var f = document.getElementById('cfForm');
+    if (!f) return;
+    var st = document.getElementById('cfStatus'), btn = document.getElementById('cfSend');
+    function say(msg, bad){ st.textContent = msg || ''; st.className = 'cf-status' + (bad ? ' err' : ''); }
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var name = f.name.value.trim(), email = f.email.value.trim(), msg = f.message.value.trim();
+      if (f.website.value) { say(tx('cf.sent')); return; }               // hidden field filled in: a robot
+      if (msg.length < 3){ say(tx('cf.errMsg'), true); return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ say(tx('cf.errMail'), true); return; }
+      var last = parseInt(safeGet('cfLast') || '0', 10);
+      if (Date.now() - last < 30000){ say(tx('cf.wait'), true); return; }
+      var body = { message: msg, name: name, email: email, _subject: 'Bibiliya Yera 25 – message from the app',
+        app_language: LANG, text_language: textLang(),
+        platform: (window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web') };
+      if (email) body._replyto = email;
+      btn.disabled = true; say(tx('cf.sending'));
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 20000) : null;
+      fetch(SUPPORT_FORM_URL, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+        .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json().catch(function(){ return {}; }); })
+        .then(function(){ safeSet('cfLast', String(Date.now())); f.message.value = ''; say(tx('cf.sent')); })
+        .catch(function(){ say(tx('cf.errNet'), true); })
+        .then(function(){ if (timer) clearTimeout(timer); btn.disabled = false; });
+    });
+  }
 
   function mountSheet(view, p){
     var doneBtn = document.getElementById('sheetDone');
     if (doneBtn) doneBtn.addEventListener('click', closeSheet);
+    if (view === 'support') mountContactForm();
 
     if (view === 'daily'){
       var cachedCardBlob = null;
