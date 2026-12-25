@@ -2003,6 +2003,10 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     'rem.sub':    { rn: 'Telefone izokwibutsa buri musi ku isaha wahisemo.', en: 'Your phone will remind you every day at the time you choose.', fr: 'Votre téléphone vous le rappellera chaque jour à l’heure choisie.' },
     'rem.on':     { rn: 'Rirakora', en: 'On', fr: 'Activé' },
     'rem.off':    { rn: 'Ryazimye', en: 'Off', fr: 'Désactivé' },
+    'enc.label':  { rn: 'Amajambo y’inkomezo', en: 'Daily encouragement', fr: 'Encouragement quotidien' },
+    'enc.sub':    { rn: 'Ijambo ry’Imana rigukomeza rije kuri telefone saa sita buri musi.', en: 'A verse of encouragement arrives on your phone at noon every day.', fr: 'Un verset d’encouragement arrive sur votre téléphone chaque jour à midi.' },
+    'enc.title':  { rn: 'Ijambo ry’inkomezo — {ref}', en: 'Encouragement — {ref}', fr: 'Encouragement — {ref}' },
+    'enc.onToast': { rn: 'Amajambo y’inkomezo azokugera saa sita buri musi.', en: 'Encouragement will arrive at noon every day.', fr: 'Un encouragement arrivera chaque jour à midi.' },
     'rem.title':  { rn: 'Igihe co gusoma Bibiliya', en: 'Time to read the Bible', fr: 'C’est l’heure de lire la Bible' },
     'rem.body':   { rn: 'Soma buke buke uno musi. Imana iguhezagire.', en: 'Read a little today. God bless you.', fr: 'Lisez un peu aujourd’hui. Que Dieu vous bénisse.' },
     'rem.bodyPlan': { rn: 'Gahunda yawe y’uno musi: {line}', en: 'Today in your plan: {line}', fr: 'Votre plan du jour : {line}' },
@@ -2138,6 +2142,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     try { stopVerseAudio(); if (verseAudio){ verseAudio.removeAttribute('src'); verseAudio.load(); } versePlayKey = ''; verseBlobKey = ''; verseBlobUrl = null; } catch(e){}
     try { if (audioIsEn() !== lastAudioEn && state.code && state.chapter) loadAudioForChapter(state.code, state.chapter); } catch(e){}
     try { renderHomeHero(); } catch(e){}
+    try { if (encOn()) scheduleEncouragement(); } catch(e){}
     try { refreshDailyBanner(); } catch(e){}
     try { rerenderCurrentChapter(); } catch(e){}
     try { if (!verySlowLink()) whenQuiet(20000).then(function(){ return ensureSearchIndex(textLang(), true); }).catch(function(){}); } catch(e){}
@@ -3232,7 +3237,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     st.log.push(today);
     st.log = st.log.slice(-30);
     safeSet('streak', JSON.stringify(st));
-    try { if (readRemOn()) scheduleReadReminders(); } catch(e){}
+    try { if (readRemOn()) scheduleReadReminders(); if (encOn()) scheduleEncouragement(); } catch(e){}
     if (st.count >= 2) showToast(tx('streak.toast', { n: st.count }));
     renderStreak();
   }
@@ -3309,7 +3314,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     var plan = loadPlan();
 
     if (!plan){
-      body.innerHTML = readRemHtml() + '<p>' + th('plan.intro') + '</p>' +
+      body.innerHTML = encHtml() + readRemHtml() + '<p>' + th('plan.intro') + '</p>' +
         PLAN_DEFS.map(function(d){
           var total = planChapters(d).length;
           var per = (total / d.days).toFixed(1).replace(/\.0$/, '');
@@ -3324,7 +3329,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
           showToast(tx('plan.started'));
         });
       });
-      wireReadRem(body);
+      wireReadRem(body); wireEnc(body);
       return;
     }
 
@@ -3366,8 +3371,8 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     h += '</div><div class="sheet-actions-row">' +
       '<button class="danger-link" id="planChange" style="color:var(--ink-dim)">' + th('plan.change') + '</button>' +
       '<button class="secondary" id="planToggleAll" style="padding:9px 16px;min-height:40px">' + th(planShowAll ? 'plan.hide' : 'plan.showAll') + '</button></div>';
-    body.innerHTML = h + readRemHtml();
-    wireReadRem(body);
+    body.innerHTML = h + encHtml() + readRemHtml();
+    wireReadRem(body); wireEnc(body);
 
     function afterChange(){
       renderHomeFeatureCards();
@@ -3602,6 +3607,85 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     });
   }
 
+
+  // ---------- daily encouragement (native app only) ----------
+  // One short verse of encouragement a day at noon, taken from the app's own Bible text in the
+  // person's chosen text language (data/encourage.json). Skipped on a day they already read.
+  // Tapping the notification opens that chapter.
+  var ENC_ID_BASE = 3000, ENC_DAYS = 30, ENC_HOUR = 12;
+  function encOn(){ return safeGet('encour') === 'on'; }
+  function encIds(){
+    var ids = [];
+    for (var i = 0; i < ENC_DAYS + 1; i++) ids.push({ id: ENC_ID_BASE + i });
+    return ids;
+  }
+  function scheduleEncouragement(){
+    var LN = notifPlugin();
+    if (!LN || !encOn()) return Promise.resolve(false);
+    var tl = textLang();
+    return fetch('data/encourage.json').then(function(r){ return r.json(); }).then(function(vs){
+      var now = new Date(), list = [], readToday = false;
+      try { readToday = loadStreak().last === daysAgoKey(0); } catch(e){}
+      for (var i = 0; i < ENC_DAYS + 1 && list.length < ENC_DAYS; i++){
+        var when = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, ENC_HOUR, 0, 0);
+        if (when <= now) continue;
+        if (i === 0 && readToday) continue;
+        var v = vs[(dayOfYearFor(when) + 37) % vs.length];
+        var ref = refLabel(v.code, v.ch, v.vn, v.code) + (v.ve > v.vn ? '-' + v.ve : '');
+        var body = v[tl] || v.rn;
+        list.push({
+          id: ENC_ID_BASE + i, title: tx('enc.title', { ref: ref }), body: body, largeBody: body,
+          channelId: 'daily-encourage', schedule: { at: when, allowWhileIdle: true },
+          extra: { code: v.code, ch: v.ch }
+        });
+      }
+      return Promise.resolve(LN.createChannel
+          ? LN.createChannel({ id: 'daily-encourage', name: tx('enc.label'), importance: 4, visibility: 1 }).catch(function(){})
+          : null)
+        .then(function(){ return LN.cancel({ notifications: encIds() }); })
+        .then(function(){ return list.length ? LN.schedule({ notifications: list }) : null; })
+        .then(function(){ return true; });
+    }).catch(function(){ return false; });
+  }
+  function encHtml(){
+    if (!notifPlugin()) return '';
+    return '<div class="plan-card read-rem"><h3>' + th('enc.label') + '</h3>' +
+      '<p class="pc-sub">' + th('enc.sub') + '</p>' +
+      '<div class="close-row" style="justify-content:flex-start;margin-top:6px"><button class="' + (encOn() ? 'done' : 'secondary') + '" id="encToggle">' + th(encOn() ? 'rem.on' : 'rem.off') + '</button></div></div>';
+  }
+  function wireEnc(root){
+    var tg = root.querySelector('#encToggle');
+    if (!tg) return;
+    tg.addEventListener('click', function(){
+      var LN = notifPlugin();
+      if (!LN) return;
+      if (encOn()){
+        safeSet('encour', 'off');
+        LN.cancel({ notifications: encIds() }).catch(function(){});
+        showToast(tx('notif.offToast'));
+        renderPlanSheet();
+        return;
+      }
+      LN.checkPermissions().then(function(p){
+        return p.display === 'granted' ? p : LN.requestPermissions();
+      }).then(function(p){
+        if (p.display !== 'granted'){ showToast(tx('notif.perm')); return; }
+        safeSet('encour', 'on');
+        return scheduleEncouragement().then(function(){ showToast(tx('enc.onToast')); renderPlanSheet(); });
+      }).catch(function(){ showToast(tx('notif.perm')); });
+    });
+  }
+  function wireNotifTap(){
+    var LN = notifPlugin();
+    if (!LN || !LN.addListener) return;
+    try {
+      LN.addListener('localNotificationActionPerformed', function(ev){
+        var x = ev && ev.notification && ev.notification.extra;
+        if (x && x.code && x.ch) goTo(String(x.code), parseInt(x.ch, 10));
+      });
+    } catch(e){}
+  }
+
   // ---------- daily verse phone reminders (native app only) ----------
   // Inside the Android/iOS app, schedules one local notification per day at
   // 7:00 AM with that day's verse. No account or server needed: the phone
@@ -3716,6 +3800,8 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     if (safeGet('dailyReminder') === null) enableDailyReminders();
     else if (safeGet('dailyReminder') === 'on') scheduleDailyReminders();
     if (readRemOn()) scheduleReadReminders();
+    if (encOn()) scheduleEncouragement();
+    wireNotifTap();
   }
 
   // ---------- home screen / left drawer navigation ----------
