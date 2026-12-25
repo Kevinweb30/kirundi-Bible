@@ -10,7 +10,7 @@
  *  - Audio is NOT handled here. Online it streams normally; downloaded audio is
  *    kept by the page itself (Cache Storage) and played from there.
  */
-var SHELL = 'bibiliya-shell-v7';
+var SHELL = 'bibiliya-shell-v8';
 var SHELL_FILES = [
   'index.html',
   'data/daily-verses.json',
@@ -63,6 +63,26 @@ function withTimeout(promise, ms) {
   });
 }
 
+// The Android app carries its own copy of the pages and small files. "?bundled=1" asks for that copy.
+// On the website there is no bundled.json, so nothing changes there.
+var bundledCheck = null;
+function isBundled() {
+  if (!bundledCheck) {
+    bundledCheck = fetch(new URL('bundled.json?bundled=1', self.registration.scope).href)
+      .then(function (r) { return !!(r && r.ok); }, function () { return false; });
+  }
+  return bundledCheck;
+}
+function fromApp(url) {
+  return isBundled().then(function (yes) {
+    if (!yes) throw new Error('not bundled');
+    return fetch(url.split('#')[0].split('?')[0] + '?bundled=1');
+  }).then(function (r) {
+    if (!r || !r.ok) throw new Error('not in the app');
+    return r;
+  });
+}
+
 function cachedFirstPage(req) {
   // Weak connections: waiting for the network before showing the saved page made every
   // launch slow. Now the saved page opens at once and is refreshed quietly for next time.
@@ -76,7 +96,8 @@ function cachedFirstPage(req) {
       return resp;
     });
     if (hit) { net.catch(function () {}); return hit; }
-    return net.catch(function () {
+    net.catch(function () {});
+    return fromApp(key).catch(function () { return net; }).catch(function () {
       return caches.match(new URL('index.html', self.registration.scope).href).then(function (home) {
         return home || Response.error();
       });
@@ -93,7 +114,8 @@ function staleWhileRevalidate(req) {
       }
       return resp;
     }).catch(function () { return cached; });
-    return cached || net;
+    if (cached) return cached;
+    return fromApp(req.url).catch(function () { return net; });
   });
 }
 

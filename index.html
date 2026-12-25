@@ -106,6 +106,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
+  margin:0;
   background:var(--bg);
   color:var(--ink);
   font-family:var(--font-ui);
@@ -2363,6 +2364,9 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
       })();
     });
   }
+  // The store app carries the whole Bible text inside it and says so in its user agent.
+  // There, "data/..." is answered from inside the app, and "?net=1" asks the website for a newer copy.
+  var BUNDLED = /BibiliyaBundle\//.test(navigator.userAgent || '');
   function verySlowLink(){
     try { var c = navigator.connection; return !!(c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType || ''))); } catch(e){ return false; }
   }
@@ -2410,9 +2414,10 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   }
   function recheckSavedData(url){
     if (dataChecked[url] || navigator.onLine === false) return;
+    if (BUNDLED && (verySlowLink() || /search-index/.test(url))) return;   // already in the app: save people's data
     dataChecked[url] = true;
     whenQuiet(4000).then(function(){
-      return fetch(url, { cache: 'no-cache' }).then(function(r){
+      return fetch(BUNDLED ? url + '?net=1' : url, { cache: 'no-cache' }).then(function(r){
         if (r && r.ok) return caches.open(OFFLINE_CACHE).then(function(c){ return c.put(url, r); });
       }).catch(function(){});
     });
@@ -4202,6 +4207,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   function textAllKey(){ var tl = textLang(); return tl === 'rn' ? 'textAllSaved' : 'textAllSaved_' + tl; }
   var textSaveJob = false;
   function savedTextCount(){
+    if (BUNDLED) return Promise.resolve(state.index.books.length);
     if (!hasCaches || !state.index) return Promise.resolve(0);
     return caches.open(OFFLINE_CACHE).then(function(cache){
       return Promise.all(state.index.books.map(function(b){
@@ -4233,7 +4239,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     });
   }
   function saveAllTextQuietly(){
-    if (!hasCaches || safeGet(textAllKey()) === '1') return;
+    if (BUNDLED || !hasCaches || safeGet(textAllKey()) === '1') return;
     if (verySlowLink()) return;
     // starts only after the person's own pages have loaded and the connection has been quiet for 30 s
     whenQuiet(30000).then(function(){
