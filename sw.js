@@ -10,7 +10,7 @@
  *  - Audio is NOT handled here. Online it streams normally; downloaded audio is
  *    kept by the page itself (Cache Storage) and played from there.
  */
-var SHELL = 'bibiliya-shell-v9';
+var SHELL = 'bibiliya-shell-v10';
 var SHELL_FILES = [
   'index.html',
   'data/daily-verses.json',

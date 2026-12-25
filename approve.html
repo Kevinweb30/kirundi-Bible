@@ -67,7 +67,7 @@ button[disabled]{opacity:.5}
       });
     });
   }
-  function signedIn(j){ token = j.access_token; set('modRefresh', j.refresh_token); }
+  function signedIn(j){ token = j.access_token; set('modAccess', token); set('modExp', String(Date.now() + (j.expires_in || 3600) * 1000 - 60000)); set('modRefresh', j.refresh_token); }
   function refresh(){ var t = get('modRefresh'); return t ? post('/auth/v1/token?grant_type=refresh_token', { refresh_token: t }).then(signedIn) : Promise.reject(new Error('signed out')); }
   function rpc(fn, a){
     return post('/rest/v1/rpc/' + fn, a, true).catch(function(e){
@@ -78,7 +78,7 @@ button[disabled]{opacity:.5}
   function showLogin(t){ $('login').hidden = false; $('work').hidden = true; $('sub').textContent = 'Only the moderator can sign in here.'; say(t); }
   function load(){
     return rpc('mod_list').then(function(r){
-      rows = r || []; $('login').hidden = true; $('work').hidden = false; say(''); draw();
+      rows = r || []; set('modWaiting', String(pick('pending').length + pick('reported').length)); $('login').hidden = true; $('work').hidden = false; say(''); draw();
     }, function(e){
       if (/not_allowed/.test(e.message)) showLogin('This account is not a moderator.');
       else if (e.status === 401 || e.status === 400 || /signed out/.test(e.message)) showLogin('');
@@ -101,7 +101,7 @@ button[disabled]{opacity:.5}
     }).join('') : '<p class="sub">Nothing here right now.</p>';
   }
   $('tabs').addEventListener('click', function(e){ var s = e.target.getAttribute('data-s'); if (s){ tab = s; draw(); } });
-  $('out').addEventListener('click', function(){ set('modRefresh', ''); token = ''; rows = []; $('list').innerHTML = ''; showLogin(''); });
+  $('out').addEventListener('click', function(){ set('modRefresh', ''); set('modAccess', ''); set('modExp', ''); set('modWaiting', ''); token = ''; rows = []; $('list').innerHTML = ''; showLogin(''); });
   $('list').addEventListener('click', function(e){
     var a = e.target.getAttribute('data-a'); if (!a) return;
     var id = e.target.closest('.card').getAttribute('data-id'), b = e.target;
@@ -114,7 +114,8 @@ button[disabled]{opacity:.5}
     post('/auth/v1/token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value }).then(function(j){ $('pw').value = ''; signedIn(j); return load(); },
       function(x){ say(x.status === 400 ? 'Wrong email or password.' : 'Could not sign in. Check your internet.'); });
   });
-  if (get('modRefresh')) refresh().then(load, function(e){ if (e.status) showLogin(''); else say('No internet. Open this page again when you are connected.'); }); else showLogin('');
+  if (get('modRefresh') && +get('modExp') > Date.now()){ token = get('modAccess'); load(); }
+  else if (get('modRefresh')) refresh().then(load, function(e){ if (e.status) showLogin(''); else say('No internet. Open this page again when you are connected.'); }); else showLogin('');
 })();
 </script>
 </body>
