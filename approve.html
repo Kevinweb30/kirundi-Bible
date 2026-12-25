@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Approve testimonies – Bibiliya Yera 25</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#241f1a;--dim:#6b6459;--rule:#e4ddd0;--accent:#2f4858;--soft:#e4ecee;--danger:#8a3b2c}
+@media (prefers-color-scheme:dark){:root{--bg:#161512;--card:#1f1d1a;--ink:#ece6da;--dim:#a79f90;--rule:#36322b;--accent:#8fb8ca;--soft:#233236;--danger:#e19a8a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 20px}
+label{display:block;font-weight:600;font-size:.92rem;margin:0 0 6px}
+input{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--dim);background:var(--card);color:var(--ink);font:inherit;margin:0 0 16px}
+button{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--accent);background:none;color:var(--accent);font:600 1rem/1 inherit;font-family:inherit;cursor:pointer}
+button.main{background:var(--accent);color:var(--bg)}
+button.no{border-color:var(--danger);color:var(--danger)}
+button[disabled]{opacity:.5}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.bar button[aria-pressed="true"]{background:var(--soft)}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:16px;margin:0 0 14px}
+.card p{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Georgia,serif;font-size:1.08rem}
+.meta{color:var(--dim);font-size:.9rem;margin:0 0 12px}
+.flag{color:var(--danger);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1 1 130px}
+#msg{min-height:1.5em;color:var(--danger);margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Testimonies</h1>
+  <p class="sub" id="sub">Only the moderator can sign in here.</p>
+  <form id="login" hidden>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" value="support@uwimana.app" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="main" type="submit">Sign in</button>
+  </form>
+  <section id="work" hidden>
+    <div class="bar" id="tabs">
+      <button data-s="pending">Waiting</button><button data-s="reported">Reported</button><button data-s="approved">Approved</button><button data-s="rejected">Not shown</button>
+      <button id="out">Sign out</button>
+    </div>
+    <div id="list"></div>
+  </section>
+  <p id="msg" role="status" aria-live="polite"></p>
+</main>
+<script>
+(function(){
+  var URL0 = 'https://zawmupdbwipjbftoyggz.supabase.co', KEY = 'sb_publishable_2PnXb1jVYZTmZQw-GEi9lA_gnKPHVYo';
+  var $ = function(i){ return document.getElementById(i); }, token = '', rows = [], tab = 'pending';
+  var LANGS = { rn: 'Kirundi', en: 'English', fr: 'French' };
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
+  function get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function set(k, v){ try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch(e){} }
+  function say(t){ $('msg').textContent = t || ''; }
+  function post(path, body, auth){
+    var h = { apikey: KEY, 'Content-Type': 'application/json' };
+    if (auth) h.Authorization = 'Bearer ' + token;
+    return fetch(URL0 + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }).then(function(r){
+      return r.text().then(function(t){
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch(e){}
+        if (!r.ok){ var e = new Error((j && (j.msg || j.message || j.error_description)) || 'http ' + r.status); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function signedIn(j){ token = j.access_token; set('modRefresh', j.refresh_token); }
+  function refresh(){ var t = get('modRefresh'); return t ? post('/auth/v1/token?grant_type=refresh_token', { refresh_token: t }).then(signedIn) : Promise.reject(new Error('signed out')); }
+  function rpc(fn, a){
+    return post('/rest/v1/rpc/' + fn, a, true).catch(function(e){
+      if (e.status !== 401) throw e;
+      return refresh().then(function(){ return post('/rest/v1/rpc/' + fn, a, true); });
+    });
+  }
+  function showLogin(t){ $('login').hidden = false; $('work').hidden = true; $('sub').textContent = 'Only the moderator can sign in here.'; say(t); }
+  function load(){
+    return rpc('mod_list').then(function(r){
+      rows = r || []; $('login').hidden = true; $('work').hidden = false; say(''); draw();
+    }, function(e){
+      if (/not_allowed/.test(e.message)) showLogin('This account is not a moderator.');
+      else if (e.status === 401 || e.status === 400 || /signed out/.test(e.message)) showLogin('');
+      else { say('Could not load. Check your internet and open this page again.'); }
+    });
+  }
+  function pick(s){ return rows.filter(function(t){ return s === 'reported' ? (t.reports > 0 && t.status === 'approved') : t.status === s; }); }
+  function draw(){
+    Array.prototype.forEach.call($('tabs').querySelectorAll('[data-s]'), function(b){
+      var s = b.getAttribute('data-s'); b.setAttribute('aria-pressed', s === tab);
+      b.textContent = { pending: 'Waiting', reported: 'Reported', approved: 'Approved', rejected: 'Not shown' }[s] + ' (' + pick(s).length + ')';
+    });
+    $('sub').textContent = 'No phone numbers, no requests for money, no private details about other people.';
+    var l = pick(tab);
+    $('list').innerHTML = l.length ? l.map(function(t){
+      return '<article class="card" data-id="' + esc(t.id) + '"><p lang="' + esc(t.lang) + '">' + esc(t.body) + '</p><div class="meta">' + (t.name ? esc(t.name) : 'Name hidden') +
+        ' · ' + LANGS[t.lang] + ' · ' + new Date(t.created_at).toLocaleDateString() + (t.reports > 0 ? ' · <span class="flag">Reported ' + (+t.reports) + ' time(s)</span>' : '') + '</div><div class="row">' +
+        (t.status !== 'rejected' ? '<button class="no" data-a="rejected">' + (t.status === 'approved' ? 'Take down' : 'Do not show') + '</button>' : '<button class="no" data-a="delete">Delete for good</button>') +
+        (t.status !== 'approved' || tab === 'reported' ? '<button class="main" data-a="approved">' + (tab === 'reported' ? 'Keep it' : 'Approve') + '</button>' : '') + '</div></article>';
+    }).join('') : '<p class="sub">Nothing here right now.</p>';
+  }
+  $('tabs').addEventListener('click', function(e){ var s = e.target.getAttribute('data-s'); if (s){ tab = s; draw(); } });
+  $('out').addEventListener('click', function(){ set('modRefresh', ''); token = ''; rows = []; $('list').innerHTML = ''; showLogin(''); });
+  $('list').addEventListener('click', function(e){
+    var a = e.target.getAttribute('data-a'); if (!a) return;
+    var id = e.target.closest('.card').getAttribute('data-id'), b = e.target;
+    if (a === 'delete' && b.textContent !== 'Tap again to delete'){ b.textContent = 'Tap again to delete'; return; }
+    b.disabled = true;
+    (a === 'delete' ? rpc('mod_delete', { p_id: id }) : rpc('mod_decide', { p_id: id, p_status: a })).then(load, function(){ b.disabled = false; say('That did not work. Please try again.'); });
+  });
+  $('login').addEventListener('submit', function(e){
+    e.preventDefault(); say('');
+    post('/auth/v1/token?grant_type=password', { email: $('em').value.trim(), password: $('pw').value }).then(function(j){ $('pw').value = ''; signedIn(j); return load(); },
+      function(x){ say(x.status === 400 ? 'Wrong email or password.' : 'Could not sign in. Check your internet.'); });
+  });
+  if (get('modRefresh')) refresh().then(load, function(e){ if (e.status) showLogin(''); else say('No internet. Open this page again when you are connected.'); }); else showLogin('');
+})();
+</script>
+</body>
+</html>

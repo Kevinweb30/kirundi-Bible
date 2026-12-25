@@ -441,6 +441,49 @@ body.screen-home .nav-row{display:none}
 .home-tile svg{width:24px;height:24px;color:var(--accent)}
 .home-tile span{font-size:.8rem;font-weight:600;color:var(--ink);text-align:center}
 
+/* ---------- bottom bar ---------- */
+.tabbar{display:none}
+body.screen-home .tabbar{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;
+  position:sticky;bottom:0;z-index:20;
+  background:var(--surface);border-top:1px solid var(--rule);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.tabbar button{
+  min-height:60px;padding:6px 2px;background:none;border:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-family:var(--font-ui);font-size:.72rem;font-weight:500;color:var(--ink-dim);
+}
+.tabbar svg{width:23px;height:23px}
+.tabbar button[aria-current="page"]{color:var(--accent);font-weight:700}
+.tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:10px}
+
+/* ---------- testimonies ---------- */
+#testiScreen{display:none}
+body.screen-testi #homeScreen{display:none}
+body.screen-testi #testiScreen{display:block;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ts-in{max-width:640px;margin:0 auto;padding:22px 20px 28px}
+.ts-in h2{font-family:var(--font-scripture);font-size:1.5rem;margin:0 0 14px;color:var(--ink)}
+.ts-btn{
+  width:100%;min-height:50px;border:none;border-radius:14px;cursor:pointer;
+  background:var(--accent);color:var(--accent-ink);font-family:var(--font-ui);font-size:1rem;font-weight:600;
+}
+.ts-btn[disabled]{opacity:.6}
+.ts-note{font-size:.86rem;line-height:1.5;color:var(--ink-dim);margin:12px 0 18px}
+.ts-card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:16px;margin:0 0 12px}
+.ts-card p{margin:0;font-family:var(--font-scripture);font-size:1.04rem;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.ts-card.ts-short p{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.ts-more{background:none;border:none;padding:8px 0 0;min-height:36px;color:var(--accent);font-family:var(--font-ui);font-size:.88rem;font-weight:600;cursor:pointer}
+.ts-who{font-size:.86rem;color:var(--ink-dim);margin-top:10px}
+.ts-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.ts-amen{min-height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:.92rem;font-weight:600;cursor:pointer}
+.ts-amen[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.ts-report{background:none;border:none;min-height:42px;padding:0;color:var(--ink-dim);font-family:var(--font-ui);font-size:.82rem;text-decoration:underline;cursor:pointer}
+.ts-card.ts-mine{background:var(--accent-soft);border-color:transparent}
+.ts-check{display:flex;align-items:center;gap:12px;min-height:44px;font-size:1rem;cursor:pointer}
+.cf .ts-check{display:flex;margin:0;font-size:1rem;color:var(--ink)}
+.cf .ts-check input{width:24px;height:24px;flex:none;padding:0;accent-color:var(--accent)}
+
 /* ---------- left drawer ---------- */
 .drawer-backdrop{
   position:fixed;inset:0;z-index:70;
@@ -1353,6 +1396,21 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   </div>
 </div>
 
+<div id="testiScreen"><div class="ts-in">
+  <h2 data-i18n="ts.title">Igishingantahe</h2>
+  <button class="ts-btn" id="tsShare" data-i18n="ts.share">Sangiza Intahe</button>
+  <p class="ts-note" data-i18n="ts.rule">Turasoma ibishingantahe mbere yuko bigaragara kubandi</p>
+  <div id="tsMine"></div>
+  <div id="tsList" aria-live="polite"></div>
+</div></div>
+
+<nav class="tabbar" aria-label="Menu">
+  <button id="tabHome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span data-i18n="tab.home">Ahatangura</span></button>
+  <button id="tabBible"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/></svg><span data-i18n="tab.bible">Bibiliya</span></button>
+  <button id="tabTesti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></svg><span data-i18n="ts.title">Igishingantahe</span></button>
+  <button id="tabMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-i18n="a.menu">Menu</span></button>
+</nav>
+
 <div class="drawer-backdrop" id="drawerBackdrop">
   <nav class="drawer" id="drawer">
     <div class="drawer-head"><h2>Bibiliya Yera</h2></div>
@@ -2004,6 +2062,20 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     'rem.sub':    { rn: 'Telefone izokwibutsa buri musi ku isaha wahisemo.', en: 'Your phone will remind you every day at the time you choose.', fr: 'Votre téléphone vous le rappellera chaque jour à l’heure choisie.' },
     'rem.on':     { rn: 'Rirakora', en: 'On', fr: 'Activé' },
     'rem.off':    { rn: 'Ryazimye', en: 'Off', fr: 'Désactivé' },
+    // Kirundi wording below was written by Kevin (25 Dec 2026)
+    'ts.more':    { rn: 'Soma', en: 'Read more', fr: 'Lire la suite' },
+    'tab.home':   { rn: 'Ahatangura', en: 'Home', fr: 'Accueil' },
+    'tab.bible':  { rn: 'Bibiliya', en: 'Bible', fr: 'Bible' },
+    'ts.title':   { rn: 'Igishingantahe', en: 'Testimonies', fr: 'Témoignages' },
+    'ts.share':   { rn: 'Sangiza Intahe', en: 'Share your testimony', fr: 'Partagez votre témoignage' },
+    'ts.q':       { rn: 'Niki Imana yagukoreye?', en: 'What did God do for you?', fr: 'Qu’est-ce que Dieu a fait pour vous ?' },
+    'ts.name':    { rn: 'Izina ryawe', en: 'Your name', fr: 'Votre nom' },
+    'ts.hide':    { rn: 'Nyegeza izina ryanje', en: 'Do not show my name', fr: 'Ne pas afficher mon nom' },
+    'ts.send':    { rn: 'Rungika', en: 'Send', fr: 'Envoyer' },
+    'ts.saved':   { rn: 'Urakoze. Igishingantahe cabitswe', en: 'Thank you. Your testimony is saved.', fr: 'Merci. Votre témoignage est enregistré.' },
+    'ts.later':   { rn: 'Kizorungikwa Ufise internet', en: 'It will be sent when you have internet.', fr: 'Il sera envoyé quand vous aurez internet.' },
+    'ts.rule':    { rn: 'Turasoma ibishingantahe mbere yuko bigaragara kubandi', en: 'We read every testimony before it appears.', fr: 'Nous lisons chaque témoignage avant de l’afficher.' },
+    'ts.report':  { rn: 'Vuga ibitagenda neza', en: 'Report this testimony', fr: 'Signaler ce témoignage' },
     'enc.label':  { rn: 'Amajambo y’inkomezo', en: 'Daily encouragement', fr: 'Encouragement quotidien' },
     'enc.sub':    { rn: 'Ijambo ry’Imana rigukomeza rije kuri telefone saa sita buri musi.', en: 'A verse of encouragement arrives on your phone at noon every day.', fr: 'Un verset d’encouragement arrive sur votre téléphone chaque jour à midi.' },
     'enc.title':  { rn: 'Ijambo ry’inkomezo — {ref}', en: 'Encouragement — {ref}', fr: 'Encouragement — {ref}' },
@@ -2176,6 +2248,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     try { renderLangQuick(); } catch(e){}
     try { refreshPickerLabels(); } catch(e){}
     try { updateTestamentCounts(); } catch(e){}
+    try { if (state.screen === 'testi') tsRender(); } catch(e){}
     try { renderHomeFeatureCards(); } catch(e){}
     try { msUpdateMetadata(); } catch(e){}
     try { setVersePlayUi(els.hvcPlayBtn.classList.contains('playing')); } catch(e){}
@@ -3817,6 +3890,8 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   function showHome(){
     state.screen = 'home';
     document.body.classList.add('screen-home');
+    document.body.classList.remove('screen-testi');
+    markTab('tabHome');
     try { saveResumeNow(); } catch(e){}
     try { if (typeof audio !== 'undefined' && audio && !audio.paused) audio.pause(); } catch(e){}
     try { renderHomeFeatureCards(); } catch(e){}
@@ -3824,10 +3899,145 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   function showReader(){
     if (state.screen === 'reader') return;
     state.screen = 'reader';
-    document.body.classList.remove('screen-home');
+    document.body.classList.remove('screen-home'); document.body.classList.remove('screen-testi');
     try { closeLangPop(); } catch(e){}
   }
   if (els.readerHomeBtn) els.readerHomeBtn.addEventListener('click', function(){ showHome(); });
+
+  // ---------- bottom bar ----------
+  function markTab(id){
+    ['tabHome','tabBible','tabTesti','tabMenu'].forEach(function(t){
+      var b = document.getElementById(t);
+      if (b){ if (t === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    });
+  }
+  function showTesti(){
+    showHome();                       // same as Home (stops the audio, keeps the top bar), with the other page shown
+    state.screen = 'testi';
+    document.body.classList.add('screen-testi');
+    markTab('tabTesti');
+    document.getElementById('testiScreen').scrollTop = 0;
+    tsRender(); tsSync();
+  }
+  document.getElementById('tabHome').addEventListener('click', showHome);
+  document.getElementById('tabTesti').addEventListener('click', showTesti);
+  document.getElementById('tabMenu').addEventListener('click', function(){ openDrawer(); });
+  document.getElementById('tabBible').addEventListener('click', function(){
+    if (!state.index) return;
+    var r = loadResume();
+    if (r && bookMeta(r.code) && r.ch >= 1 && r.ch <= bookMeta(r.code).chapters) resumeFromSaved(); else goTo('GEN', 1);
+  });
+
+  // ---------- testimonies ----------
+  // Sent testimonies wait in a private database until Kevin approves them (approve.html).
+  // The key below is public on purpose: it can only call the few functions the database allows.
+  // Everything also works offline: the last list is kept on the phone, and a new testimony
+  // waits in 'tsOut' until there is internet.
+  var TS_URL = 'https://zawmupdbwipjbftoyggz.supabase.co/rest/v1/rpc/', TS_KEY = 'sb_publishable_2PnXb1jVYZTmZQw-GEi9lA_gnKPHVYo';
+  function tsUuid(){
+    var a = new Uint8Array(16), h = '', i;
+    crypto.getRandomValues(a);
+    a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128;
+    for (i = 0; i < 16; i++) h += (i === 4 || i === 6 || i === 8 || i === 10 ? '-' : '') + ('0' + a[i].toString(16)).slice(-2);
+    return h;
+  }
+  function tsLoad(key){ try { return JSON.parse(safeGet(key) || '[]') || []; } catch(e){ return []; } }
+  function tsKeep(key, v){ safeSet(key, JSON.stringify(v)); }
+  function tsDevice(){ var d = safeGet('tsDev'); if (!d){ d = tsUuid(); safeSet('tsDev', d); } return d; }
+  function tsCall(fn, args){
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 30000) : null;
+    return fetch(TS_URL + fn, { method: 'POST', headers: { 'apikey': TS_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+      .then(function(t){ if (timer) clearTimeout(timer); return t ? JSON.parse(t) : null; }, function(e){ if (timer) clearTimeout(timer); throw e; });
+  }
+  function tsRender(){
+    var mine = document.getElementById('tsMine'), list = document.getElementById('tsList');
+    if (!mine || !list) return;
+    mine.innerHTML = tsLoad('tsOut').filter(function(t){ return t.status !== 'approved' && t.status !== 'rejected'; }).map(function(t){
+      return '<div class="ts-card ts-mine ts-short"><p>' + esc(t.body) + '</p><div class="ts-who">' + th(t.status ? 'ts.rule' : 'ts.later') + '</div></div>';
+    }).join('');
+    var amens = tsLoad('tsAmen');
+    list.innerHTML = tsLoad('tsList').map(function(t){
+      var on = amens.indexOf(t.id) !== -1, long = t.body.length > 260 || t.body.split('\n').length > 5;
+      return '<article class="ts-card' + (long ? ' ts-short' : '') + '" data-id="' + esc(t.id) + '" lang="' + esc(t.lang) + '"><p>' + esc(t.body) + '</p>' +
+        (long ? '<button class="ts-more">' + th('ts.more') + '</button>' : '') +
+        (t.name ? '<div class="ts-who">' + esc(t.name) + '</div>' : '') +
+        '<div class="ts-foot"><button class="ts-amen" aria-pressed="' + on + '">Amen' + (t.amen ? ' · ' + (+t.amen) : '') + '</button>' +
+        '<button class="ts-report">' + th('ts.report') + '</button></div></article>';
+    }).join('');
+  }
+  var tsBusy = false;
+  function tsSync(){
+    if (tsBusy || navigator.onLine === false) return Promise.resolve();
+    tsBusy = true;
+    var out = tsLoad('tsOut');
+    return out.filter(function(t){ return !t.status; }).reduce(function(p, t){
+      return p.then(function(){
+        return tsCall('submit_testimony', { p_client_id: t.id, p_lang: t.lang, p_title: tsTitle(t.body), p_body: t.body, p_name: t.name || '' })
+          .then(function(st){ t.status = st || 'pending'; tsMerge(out); });
+      });
+    }, Promise.resolve()).then(function(){
+      var wait = out.filter(function(t){ return t.status === 'pending'; });
+      if (!wait.length) return;
+      return tsCall('my_testimonies', { p_client_ids: wait.map(function(t){ return t.id; }) }).then(function(rows){
+        (rows || []).forEach(function(x){ wait.forEach(function(t){ if (t.id === x.client_id) t.status = x.status; }); });
+        tsMerge(out);
+      });
+    }).then(function(){ return tsCall('list_testimonies', {}); }).then(function(rows){
+      if (Array.isArray(rows)) tsKeep('tsList', rows);
+    }).catch(function(){}).then(function(){ tsBusy = false; if (state.screen === 'testi') tsRender(); });
+  }
+  // keeps testimonies written while a sync was running
+  function tsMerge(done){
+    var by = {}; done.forEach(function(t){ by[t.id] = t; });
+    tsKeep('tsOut', tsLoad('tsOut').map(function(t){ return by[t.id] || t; }).filter(function(t){ return t.status !== 'approved' && t.status !== 'rejected'; }));
+  }
+  function tsTitle(b){ var t = b.replace(/\s+/g, ' ').trim(); return t.length <= 70 ? t : t.slice(0, 70).replace(/\s\S*$/, '') + '…'; }
+  document.getElementById('tsShare').addEventListener('click', function(){ openSheet('testi'); });
+  document.getElementById('tsList').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button') : null, card = b && b.closest('.ts-card');
+    if (!card) return;
+    var id = card.getAttribute('data-id');
+    if (b.classList.contains('ts-more')){ card.classList.remove('ts-short'); b.remove(); return; }
+    if (b.classList.contains('ts-report')){
+      b.disabled = true;
+      tsCall('report_testimony', { p_id: id, p_device: tsDevice() }).then(function(){ showToast(tx('cf.sent')); }, function(){ b.disabled = false; showToast(tx('err.retry')); });
+      return;
+    }
+    if (b.classList.contains('ts-amen')){
+      var a = tsLoad('tsAmen'), on = a.indexOf(id) === -1;
+      function put(yes){
+        var x = tsLoad('tsAmen').filter(function(i){ return i !== id; }); if (yes) x.push(id); tsKeep('tsAmen', x.slice(-500));
+        var l = tsLoad('tsList'), n = 0; l.forEach(function(t){ if (t.id === id){ t.amen = Math.max(0, (+t.amen || 0) + (yes ? 1 : -1)); n = t.amen; } }); tsKeep('tsList', l);
+        b.setAttribute('aria-pressed', yes); b.textContent = 'Amen' + (n ? ' · ' + n : '');
+      }
+      b.disabled = true; put(on);
+      tsCall('amen_testimony', { p_id: id, p_device: tsDevice(), p_on: on }).catch(function(){ put(!on); showToast(tx('err.retry')); }).then(function(){ b.disabled = false; });
+    }
+  });
+  window.addEventListener('online', function(){ if (state.screen === 'testi' || tsLoad('tsOut').some(function(t){ return !t.status; })) tsSync(); });
+  function mountTestiForm(){
+    var f = document.getElementById('tsForm');
+    if (!f) return;
+    var st = document.getElementById('tsStatus');
+    f.text.value = safeGet('tsDraft') || '';
+    f.name.value = safeGet('tsName') || '';
+    f.text.addEventListener('input', function(){ safeSet('tsDraft', f.text.value); });
+    f.hide.addEventListener('change', function(){ f.name.disabled = f.hide.checked; });
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var body = f.text.value.trim(), name = f.name.value.trim();
+      if (body.length < 10){ st.textContent = tx('ts.q'); st.className = 'cf-status err'; f.text.focus(); return; }
+      if (!f.hide.checked) safeSet('tsName', name);
+      var out = tsLoad('tsOut');
+      out.push({ id: tsUuid(), lang: LANG, body: body, name: f.hide.checked ? '' : name });
+      tsKeep('tsOut', out); safeSet('tsDraft', '');
+      closeSheet(); showToast(tx('ts.saved'), 4000);
+      tsRender(); tsSync();
+    });
+  }
 
   els.homeTileMarks.addEventListener('click', function(){ openSheet('marks'); });
   els.homeTileDownloads.addEventListener('click', function(){ openSheet('downloads'); });
@@ -5213,6 +5423,16 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
         '</div>' +
         '<p style="margin-top:18px;font-size:.78rem;color:var(--ink-dim)">' + thr('support.privacy') + '</p>';
     }
+    if (view === 'testi'){
+      return sheetHead('ts.share', 'ts.rule') +
+        '<form class="cf" id="tsForm" novalidate>' +
+          '<div><label for="tsText">' + th('ts.q') + '</label><textarea id="tsText" name="text" maxlength="4000" style="min-height:170px"></textarea></div>' +
+          '<div><label for="tsNameIn">' + th('ts.name') + '</label><input id="tsNameIn" name="name" type="text" autocomplete="name" maxlength="60"></div>' +
+          '<label class="ts-check"><input type="checkbox" name="hide"><span>' + th('ts.hide') + '</span></label>' +
+          '<button class="ts-btn" type="submit">' + th('ts.send') + '</button>' +
+          '<p class="cf-status" id="tsStatus" role="status" aria-live="polite"></p>' +
+        '</form>';
+    }
     if (view === 'note'){
       return '' +
         '<h2>' + th('note.title') + '</h2>' +
@@ -5379,6 +5599,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     var doneBtn = document.getElementById('sheetDone');
     if (doneBtn) doneBtn.addEventListener('click', closeSheet);
     if (view === 'support') mountContactForm();
+    if (view === 'testi') mountTestiForm();
 
     if (view === 'daily'){
       var cachedCardBlob = null;
@@ -5859,6 +6080,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
       cacheOfflineAsset('images/bible-cover.jpg');
       if (!verySlowLink()) whenQuiet(20000).then(function(){ return ensureSearchIndex(undefined, true); }).catch(function(){});
       prefetchLastBook();
+      whenQuiet(5000).then(tsSync).catch(function(){});      // sends a waiting testimony, saves the latest ones for offline
       saveAllTextQuietly();
     }
     function bootIndex(){ loadIndex().then(afterIndex, showIndexFail); }
