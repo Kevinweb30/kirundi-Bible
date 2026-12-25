@@ -3547,7 +3547,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     var hm = readRemTime().split(':'), H = parseInt(hm[0], 10), M = parseInt(hm[1], 10);
     var now = new Date(), list = [], readToday = false;
     try { readToday = loadStreak().last === daysAgoKey(0); } catch(e){}
-    for (var i = 0; i < READ_DAYS + 1 && list.length < READ_DAYS; i++){
+    for (var i = 0; i < READ_DAYS + 1 && list.length < remDays(READ_DAYS); i++){
       var when = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, H, M, 0);
       if (when <= now) continue;
       if (i === 0 && readToday) continue;
@@ -3626,7 +3626,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     return fetch('data/encourage.json').then(function(r){ return r.json(); }).then(function(vs){
       var now = new Date(), list = [], readToday = false;
       try { readToday = loadStreak().last === daysAgoKey(0); } catch(e){}
-      for (var i = 0; i < ENC_DAYS + 1 && list.length < ENC_DAYS; i++){
+      for (var i = 0; i < ENC_DAYS + 1 && list.length < remDays(ENC_DAYS); i++){
         var when = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, ENC_HOUR, 0, 0);
         if (when <= now) continue;
         if (i === 0 && readToday) continue;
@@ -3693,6 +3693,10 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   // opened, so the reminders keep going as long as the app is used at least
   // once a month.
   var NOTIF_HOUR = 7, NOTIF_MINUTE = 0, NOTIF_DAYS = 30, NOTIF_ID_BASE = 1000;
+  // An iPhone holds at most 64 waiting notifications per app, so with three kinds each gets 20 days there.
+  function remDays(n){
+    try { return window.Capacitor.getPlatform() === 'ios' ? Math.min(n, 20) : n; } catch(e){ return n; }
+  }
   function notifPlugin(){
     try {
       var C = window.Capacitor;
@@ -3710,7 +3714,7 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     if (!LN) return Promise.resolve(false);
     return fetch(textUrl(textLang(), 'daily-verses.json')).then(function(r){ return r.json(); }).then(function(verses){
       var now = new Date(), list = [], i;
-      for (i = 0; i < NOTIF_DAYS + 1 && list.length < NOTIF_DAYS; i++){
+      for (i = 0; i < NOTIF_DAYS + 1 && list.length < remDays(NOTIF_DAYS); i++){
         var when = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, NOTIF_HOUR, NOTIF_MINUTE, 0);
         if (when <= now) continue;
         var v = verses[dayOfYearFor(when) % verses.length];
