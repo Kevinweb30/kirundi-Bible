@@ -97,7 +97,8 @@ button[disabled]{opacity:.5}
       return '<article class="card" data-id="' + esc(t.id) + '"><p lang="' + esc(t.lang) + '">' + esc(t.body) + '</p><div class="meta">' + (t.name ? esc(t.name) : 'Name hidden') +
         ' · ' + LANGS[t.lang] + ' · ' + new Date(t.created_at).toLocaleDateString() + (t.reports > 0 ? ' · <span class="flag">Reported ' + (+t.reports) + ' time(s)</span>' : '') + '</div><div class="row">' +
         (t.status !== 'rejected' ? '<button class="no" data-a="rejected">' + (t.status === 'approved' ? 'Take down' : 'Do not show') + '</button>' : '<button class="no" data-a="delete">Delete for good</button>') +
-        (t.status !== 'approved' || tab === 'reported' ? '<button class="main" data-a="approved">' + (tab === 'reported' ? 'Keep it' : 'Approve') + '</button>' : '') + '</div></article>';
+        (t.status !== 'approved' || tab === 'reported' ? '<button class="main" data-a="approved">' + (tab === 'reported' ? 'Keep it' : 'Approve') + '</button>' : '') +
+        (t.status !== 'rejected' ? '<button class="no" data-a="ban">Block this sender</button>' : '') + '</div></article>';
     }).join('') : '<p class="sub">Nothing here right now.</p>';
   }
   $('tabs').addEventListener('click', function(e){ var s = e.target.getAttribute('data-s'); if (s){ tab = s; draw(); } });
@@ -106,7 +107,13 @@ button[disabled]{opacity:.5}
     var a = e.target.getAttribute('data-a'); if (!a) return;
     var id = e.target.closest('.card').getAttribute('data-id'), b = e.target;
     if (a === 'delete' && b.textContent !== 'Tap again to delete'){ b.textContent = 'Tap again to delete'; return; }
+    if (a === 'ban' && b.textContent !== 'Tap again to block'){ b.textContent = 'Tap again to block'; say('Blocking takes down everything from this sender and accepts nothing more from them. To undo it, approve one of their testimonies under Not shown.'); return; }
     b.disabled = true;
+    if (a === 'ban'){
+      rpc('mod_ban', { p_id: id }).then(function(all){ return load().then(function(){ say(all ? 'This sender is blocked.' : 'Taken down. It came from an older app version, so the sender cannot be blocked.'); }); },
+        function(){ b.disabled = false; say('That did not work. Please try again.'); });
+      return;
+    }
     (a === 'delete' ? rpc('mod_delete', { p_id: id }) : rpc('mod_decide', { p_id: id, p_status: a })).then(load, function(){ b.disabled = false; say('That did not work. Please try again.'); });
   });
   $('login').addEventListener('submit', function(e){

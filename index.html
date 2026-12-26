@@ -479,6 +479,10 @@ body.screen-testi #testiScreen{display:block;flex:1;overflow-y:auto;-webkit-over
 .ts-amen{min-height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:.92rem;font-weight:600;cursor:pointer}
 .ts-amen[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .ts-report{background:none;border:none;min-height:42px;padding:0;color:var(--ink-dim);font-family:var(--font-ui);font-size:.82rem;text-decoration:underline;cursor:pointer}
+.ts-foot2{display:flex;justify-content:flex-end}
+.ts-ask{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.ts-ask span{display:block;font-family:var(--font-ui);font-size:.92rem;line-height:1.5;color:var(--ink);margin-bottom:10px}
+.ts-ask div{display:flex;flex-wrap:wrap;gap:10px}
 .ts-card.ts-mine{background:var(--accent-soft);border-color:transparent}
 .ts-mod{width:100%;min-height:50px;margin:0 0 14px;border-radius:14px;border:1px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:1rem;font-weight:600;cursor:pointer}
 .ts-mod[hidden]{display:none}
@@ -2082,6 +2086,8 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     'ts.saved':   { rn: 'Urakoze. Igishingantahe cabitswe', en: 'Thank you. Your testimony is saved.', fr: 'Merci. Votre témoignage est enregistré.' },
     'ts.later':   { rn: 'Kizorungikwa Ufise internet', en: 'It will be sent when you have internet.', fr: 'Il sera envoyé quand vous aurez internet.' },
     'ts.rule':    { rn: 'Turasoma ibishingantahe mbere yuko bigaragara kubandi', en: 'We read every testimony before it appears.', fr: 'Nous lisons chaque témoignage avant de l’afficher.' },
+    'ts.block':   { rn: 'Hagarika uyu muntu', en: 'Block this person', fr: 'Bloquer cette personne' },
+    'ts.blockAsk': { rn: 'Ntuzosubira kubona intahe z’uyu muntu.', en: 'You will not see testimonies from this person again.', fr: 'Vous ne verrez plus les témoignages de cette personne.' },
     'ts.report':  { rn: 'Vuga ibitagenda neza', en: 'Report this testimony', fr: 'Signaler ce témoignage' },
     'enc.label':  { rn: 'Amajambo y’inkomezi', en: 'Daily encouragement', fr: 'Encouragement quotidien' },
     'enc.sub':    { rn: 'Ijambo ry’Imana rigukomeza riza kuri telefone saa sita buri musi.', en: 'A verse of encouragement arrives on your phone at noon every day.', fr: 'Un verset d’encouragement arrive sur votre téléphone chaque jour à midi.' },
@@ -3966,13 +3972,15 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
       return '<div class="ts-card ts-mine ts-short"><p>' + esc(t.body) + '</p><div class="ts-who">' + th(t.status ? 'ts.rule' : 'ts.later') + '</div></div>';
     }).join('');
     var amens = tsLoad('tsAmen');
-    list.innerHTML = tsLoad('tsList').map(function(t){
+    var gone = tsLoad('tsGone');
+    list.innerHTML = tsLoad('tsList').filter(function(t){ return gone.indexOf(t.id) === -1; }).map(function(t){
       var on = amens.indexOf(t.id) !== -1, long = t.body.length > 260 || t.body.split('\n').length > 5;
       return '<article class="ts-card' + (long ? ' ts-short' : '') + '" data-id="' + esc(t.id) + '" lang="' + esc(t.lang) + '"><p>' + esc(t.body) + '</p>' +
         (long ? '<button class="ts-more">' + th('ts.more') + '</button>' : '') +
         (t.name ? '<div class="ts-who">' + esc(t.name) + '</div>' : '') +
         '<div class="ts-foot"><button class="ts-amen" aria-pressed="' + on + '">Amen' + (t.amen ? ' · ' + (+t.amen) : '') + '</button>' +
-        '<button class="ts-report">' + th('ts.report') + '</button></div></article>';
+        '<button class="ts-report">' + th('ts.report') + '</button></div>' +
+        '<div class="ts-foot2"><button class="ts-report ts-block">' + th('ts.block') + '</button></div></article>';
     }).join('');
   }
   var tsBusy = false;
@@ -3980,21 +3988,31 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     if (tsBusy || navigator.onLine === false) return Promise.resolve();
     tsBusy = true;
     var out = tsLoad('tsOut');
-    return out.filter(function(t){ return !t.status; }).reduce(function(p, t){
+    return tsBlocks().catch(function(){}).then(function(){ return out.filter(function(t){ return !t.status; }).reduce(function(p, t){
       return p.then(function(){
-        return tsCall('submit_testimony', { p_client_id: t.id, p_lang: t.lang, p_title: tsTitle(t.body), p_body: t.body, p_name: t.name || '' })
+        return tsCall('submit_testimony', { p_client_id: t.id, p_lang: t.lang, p_title: tsTitle(t.body), p_body: t.body, p_name: t.name || '', p_device: tsDevice() })
           .then(function(st){ t.status = st || 'pending'; tsMerge(out); });
       });
-    }, Promise.resolve()).then(function(){
+    }, Promise.resolve()); }).then(function(){
       var wait = out.filter(function(t){ return t.status === 'pending'; });
       if (!wait.length) return;
       return tsCall('my_testimonies', { p_client_ids: wait.map(function(t){ return t.id; }) }).then(function(rows){
         (rows || []).forEach(function(x){ wait.forEach(function(t){ if (t.id === x.client_id) t.status = x.status; }); });
         tsMerge(out);
       });
-    }).then(function(){ return tsCall('list_testimonies', {}); }).then(function(rows){
+    }).then(function(){
+      // the phone's random code is only sent when this person has blocked someone
+      return tsCall('list_testimonies', tsLoad('tsGone').length ? { p_device: tsDevice() } : {});
+    }).then(function(rows){
       if (Array.isArray(rows)) tsKeep('tsList', rows);
     }).catch(function(){}).then(function(){ tsBusy = false; if (state.screen === 'testi') tsRender(); });
+  }
+  // Blocking works at once on this phone; the database is told now, or later when there is internet.
+  function tsBlocks(){
+    return tsLoad('tsBlockOut').reduce(function(p, id){
+      return p.then(function(){ return tsCall('block_writer', { p_id: id, p_device: tsDevice() }); })
+        .then(function(){ tsKeep('tsBlockOut', tsLoad('tsBlockOut').filter(function(i){ return i !== id; })); });
+    }, Promise.resolve());
   }
   // keeps testimonies written while a sync was running
   function tsMerge(done){
@@ -4008,6 +4026,21 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
     if (!card) return;
     var id = card.getAttribute('data-id');
     if (b.classList.contains('ts-more')){ card.classList.remove('ts-short'); b.remove(); return; }
+    if (b.classList.contains('ts-block')){
+      if (!card.querySelector('.ts-ask')) card.insertAdjacentHTML('beforeend', '<div class="ts-ask"><span>' + th('ts.blockAsk') + '</span><div>' +
+        '<button class="ts-amen ts-block-yes" aria-pressed="true">' + th('ts.block') + '</button><button class="ts-amen ts-block-no">' + th('a.close') + '</button></div></div>');
+      b.hidden = true;
+      card.querySelector('.ts-ask').scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (b.classList.contains('ts-block-no')){ card.querySelector('.ts-ask').remove(); card.querySelector('.ts-block').hidden = false; return; }
+    if (b.classList.contains('ts-block-yes')){
+      tsKeep('tsGone', tsLoad('tsGone').filter(function(i){ return i !== id; }).concat(id).slice(-500));
+      tsKeep('tsBlockOut', tsLoad('tsBlockOut').concat(id));
+      card.remove(); showToast(tx('ts.blockAsk'), 4000);
+      tsSync();
+      return;
+    }
     if (b.classList.contains('ts-report')){
       b.disabled = true;
       tsCall('report_testimony', { p_id: id, p_device: tsDevice() }).then(function(){ showToast(tx('cf.sent')); }, function(){ b.disabled = false; showToast(tx('err.retry')); });
