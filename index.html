@@ -5471,7 +5471,8 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
         '<p style="margin-top:18px;font-size:.78rem;color:var(--ink-dim)">' + thr('support.privacy') + '</p>';
     }
     if (view === 'mod'){
-      return '<iframe class="ts-frame" src="approve.html" title="Approve testimonies"></iframe>' +
+      return (navigator.onLine === false ? '<p>No internet. Open this page again when you are connected.</p>' :
+        '<iframe class="ts-frame" src="approve.html" title="Approve testimonies"></iframe>') +
         '<div class="close-row"><button class="done" id="sheetDone">' + th('done') + '</button></div>';
     }
     if (view === 'testi'){

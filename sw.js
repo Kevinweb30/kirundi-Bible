@@ -10,7 +10,7 @@
  *  - Audio is NOT handled here. Online it streams normally; downloaded audio is
  *    kept by the page itself (Cache Storage) and played from there.
  */
-var SHELL = 'bibiliya-shell-v11';
+var SHELL = 'bibiliya-shell-v12';
 var SHELL_FILES = [
   'index.html',
   'data/daily-verses.json',
@@ -83,6 +83,13 @@ function fromApp(url) {
   });
 }
 
+function noInternetPage() {
+  return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;padding:24px}</style>' +
+    '<p>No internet. Open this page again when you are connected.</p>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
 function cachedFirstPage(req) {
   // Weak connections: waiting for the network before showing the saved page made every
   // launch slow. Now the saved page opens at once and is refreshed quietly for next time.
@@ -98,7 +105,10 @@ function cachedFirstPage(req) {
     if (hit) { net.catch(function () {}); return hit; }
     net.catch(function () {});
     return fromApp(key).catch(function () { return net; }).catch(function () {
-      return caches.match(new URL('index.html', self.registration.scope).href).then(function (home) {
+      var homeKey = new URL('index.html', self.registration.scope).href;
+      // Another page (for example approve.html) that is not saved: say so. Showing Home there put the app inside itself.
+      if (key !== homeKey) return noInternetPage();
+      return caches.match(homeKey).then(function (home) {
         return home || Response.error();
       });
     });
