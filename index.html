@@ -4847,7 +4847,10 @@ button.lang-quick-btn svg{width:10px;height:10px;flex:none}
   })();
   function ttsSynth(){ try { return window.speechSynthesis || null; } catch(e){ return null; } }
   function ttsSupported(){ return !!ttsSynth() && typeof window.SpeechSynthesisUtterance === 'function'; }
-  function ttsWanted(){ var t = textLang(); return (t === 'fr' || (t === 'en' && !EN_AUDIO_BASE)) && ttsSupported(); }
+  // On iPhone and iPad the phone's voice can stay silent while the app believes it is reading (Dec 2026).
+  // The button is hidden there until there is a real French recording. An iPad calls itself a Mac.
+  var TTS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+  function ttsWanted(){ var t = textLang(); return !TTS_IOS && (t === 'fr' || (t === 'en' && !EN_AUDIO_BASE)) && ttsSupported(); }
   function ttsPickVoice(){
     var s = ttsSynth(), want = textLang(), list = [];
     if (!s) return { voice: null, any: false };
